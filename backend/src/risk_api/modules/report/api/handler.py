@@ -1,3 +1,5 @@
+from base64 import b64encode
+
 from dishka.integrations.fastapi import FromDishka
 from fastapi import Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,18 +25,21 @@ async def credit_report(
     owner = (await authorize_request(request, auth))["user_id"]
     repository = ReportRepository(session)
     source = body.source
-    if source.kind == "financial":
-        report = await repository.financial(owner, str(source.predictionId))
+    if source.kind == "saved":
+        filename, content, used_model = await repository.download(owner, source.reportId)
     else:
-        report = await repository.graph(
-            owner, str(source.datasetId), str(source.modelId), source.companyId
-        )
-    filename, content, used_model = await generate(report, chat)
+        if source.kind == "financial":
+            report = await repository.financial(owner, str(source.predictionId))
+        else:
+            report = await repository.graph(
+                owner, str(source.datasetId), str(source.modelId), source.companyId
+            )
+        filename, content, used_model = await generate(report, chat)
     response.headers["Cache-Control"] = "no-store"
     return success_response(
         ResponseCreditReport(
             filename=filename,
-            pdfBase64=content,
+            pdfBase64=b64encode(content).decode("ascii"),
             modelCommentary=used_model,
         )
     )

@@ -2834,6 +2834,59 @@
         "title": "CorrelationDTO",
         "type": "object"
       },
+      "CreditReportReference": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "modelCommentary": {
+            "title": "Modelcommentary",
+            "type": "boolean"
+          },
+          "predictionId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predictionid"
+          },
+          "reportId": {
+            "format": "uuid",
+            "title": "Reportid",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "Sizebytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reportId",
+          "company",
+          "category",
+          "filename",
+          "sizeBytes",
+          "modelCommentary"
+        ],
+        "title": "CreditReportReference",
+        "type": "object"
+      },
       "DataQADataset": {
         "properties": {
           "id": {
@@ -7795,7 +7848,8 @@
             "discriminator": {
               "mapping": {
                 "financial": "#/components/schemas/FinancialSourceRef",
-                "graph": "#/components/schemas/GraphSourceRef"
+                "graph": "#/components/schemas/GraphSourceRef",
+                "saved": "#/components/schemas/SavedReportRef"
               },
               "propertyName": "kind"
             },
@@ -7805,6 +7859,9 @@
               },
               {
                 "$ref": "#/components/schemas/GraphSourceRef"
+              },
+              {
+                "$ref": "#/components/schemas/SavedReportRef"
               }
             ],
             "title": "Source"
@@ -10747,6 +10804,27 @@
         "title": "SavedFinancialPrediction",
         "type": "object"
       },
+      "SavedReportRef": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "saved",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reportId": {
+            "format": "uuid",
+            "title": "Reportid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reportId"
+        ],
+        "title": "SavedReportRef",
+        "type": "object"
+      },
       "ScoreDetail": {
         "properties": {
           "baseValue": {
@@ -11001,6 +11079,16 @@
             "default": "",
             "title": "Argumentstext",
             "type": "string"
+          },
+          "creditReport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreditReportReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "financialPrediction": {
             "anyOf": [

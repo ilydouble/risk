@@ -1,7 +1,6 @@
 import asyncio
 import logging
 import re
-from base64 import b64encode
 from datetime import UTC, datetime
 from ipaddress import ip_address, ip_network
 from uuid import uuid4
@@ -104,8 +103,8 @@ def render_pdf(report: Report, notes: Commentary | None, serial: str) -> bytes:
     return HTML(string=html, url_fetcher=fetcher).write_pdf()
 
 
-async def generate(report: Report, chat: ChatService) -> tuple[str, str, bool]:
+async def generate(report: Report, chat: ChatService) -> tuple[str, bytes, bool]:
     serial = uuid4().hex[:16].upper()
     notes = await commentary(report, chat)
     document = await asyncio.to_thread(render_pdf, report, notes, serial)
-    return f"risk-{serial}.pdf", b64encode(document).decode("ascii"), notes is not None
+    return f"risk-{serial}.pdf", document, notes is not None

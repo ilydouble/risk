@@ -8,17 +8,25 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from openai import AsyncOpenAI
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from risk_api.errors import AppError
+from risk_api.modules.assistant import runtime
+from risk_api.modules.assistant.model import ConversationRecord, EventRecord, ItemRecord, TurnRecord
+from risk_api.modules.assistant.repository import AssistantRepository
+from risk_api.modules.assistant.runtime import ModelSettings, StrandsRuntime
+from risk_api.modules.assistant.service import AssistantService
 from risk_api.modules.auth.model import User
+from risk_api.modules.chat.service import ChatService
 from risk_api.modules.decision.client import DecisionClient
 from risk_api.modules.decision.model import DeployedFinancialModel, FinancialPrediction
 from risk_api.modules.decision.repository import DecisionRepository
 from risk_api.modules.decision.service import DecisionService
 from risk_api.modules.modeling.client import ModelClient
 from risk_api.modules.modeling.workbench_model import Dataset, EnterpriseImport, EnterpriseRecord
+from risk_api.modules.report.model import CreditReportFile
 from risk_api.modules.report.repository import ReportRepository
 from risk_api.shared.logging import request_log_context
 
@@ -69,7 +77,7 @@ def computed(info, state):
     }
 
 
-def test_financial_inference_ownership_idempotency_and_persistence():
+def test_financial_inference_ownership_idempotency_and_persistence(monkeypatch):
     url = os.getenv("RISK_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Set RISK_TEST_DATABASE_URL for the financial prediction contract")
@@ -129,6 +137,11 @@ def test_financial_inference_ownership_idempotency_and_persistence():
                         EnterpriseRecord,
                         DeployedFinancialModel,
                         FinancialPrediction,
+                        ConversationRecord,
+                        TurnRecord,
+                        ItemRecord,
+                        EventRecord,
+                        CreditReportFile,
                     ):
                         await connection.run_sync(model.__table__.create)
                 async with sessions() as session:
@@ -277,6 +290,11 @@ def test_financial_inference_ownership_idempotency_and_persistence():
                         "label" not in stored.input_serialized
                         and "expected" not in stored.input_serialized
                     )
+                remote["info"] = model_info()
+                with request_log_context("financial-business-contract"):
+                    await check_report_attachment(
+                        monkeypatch, sessions, owner, other, dataset_id, ModelClient(http)
+                    )
             finally:
                 await engine.dispose()
                 async with admin.begin() as connection:
@@ -308,3 +326,77 @@ def test_decision_failures_keep_internal_code_and_field():
             assert failure.value.field == "input"
 
     asyncio.run(exercise())
+
+
+async def check_report_attachment(monkeypatch, sessions, owner, other, dataset_id, model_client):
+    """Run the real Strands loop and PostgreSQL replay with scripted model responses."""
+
+    def respond(request):
+        body = json.loads(request.content)
+        outputs = [m["content"] for m in body["messages"] if m["role"] == "tool"]
+        assert "generate_credit_report" in {t["function"]["name"] for t in body["tools"]}
+        if len(outputs) == 0:
+            name = "predict_company_financial_risk"
+            args = {"dataset_id": dataset_id, "record_id": "observation-1"}
+        elif len(outputs) == 1:
+            name = "generate_credit_report"
+            args = {"prediction_id": json.loads(outputs[0])["predictionId"]}
+        else:
+            assert "reportId" in outputs[1] and len(outputs[1]) < 1000
+        if len(outputs) < 2:
+            delta = {
+                "tool_calls": [
+                    {
+                        "index": 0,
+                        "id": name,
+                        "type": "function",
+                        "function": {"name": name, "arguments": json.dumps(args)},
+                    }
+                ]
+            }
+            stop = "tool_calls"
+        else:
+            delta, stop = {"content": "已附上报告。"}, "stop"
+        chunks = [
+            {
+                "id": "c",
+                "object": "chat.completion.chunk",
+                "created": 1,
+                "model": "test",
+                "choices": [{"index": 0, "delta": part, "finish_reason": reason}],
+            }
+            for part, reason in [(delta, None), ({}, stop)]
+        ]
+        stream = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+        return httpx.Response(200, text=stream, headers={"Content-Type": "text/event-stream"})
+
+    transport = httpx.MockTransport(respond)
+    http = httpx.AsyncClient(transport=transport)
+    client = AsyncOpenAI(api_key="test", http_client=http)
+    monkeypatch.setattr(runtime, "AsyncOpenAI", lambda **_kwargs: client)
+    repo = AssistantRepository(sessions)
+    chat = ChatService(http, "https://example.org", "", "disabled")
+    agent = StrandsRuntime(sessions, model_client=model_client, report_chat=chat)
+    service = AssistantService(repo, agent)
+    conversation = await repo.create_conversation(owner)
+    settings = ModelSettings("http://model/v1/chat/completions", "test", 1024, "key")
+    message = "评估该企业财务风险并生成信用报告"
+    turn, _ = await repo.start(owner, conversation.id, "request", message, settings.public(), "r")
+    await service.execute(owner, turn, message, settings)
+    (saved,) = await repo.history(owner, conversation.id)
+    assert saved.status == "completed", saved.items
+    prediction, attachment = [item for item in saved.items if item.kind == "tool_call"]
+    ref = attachment.creditReport
+    assert str(ref.predictionId) == prediction.financialPrediction.predictionId
+    assert not ref.modelCommentary
+    events, done = await repo.events(owner, turn.id, 0)
+    assert done and any(event.item == attachment for event in events)
+    async with sessions() as session:
+        reports = ReportRepository(session)
+        name, pdf, used_model = await reports.download(owner, ref.reportId)
+        assert name == ref.filename and pdf.startswith(b"%PDF-")
+        assert len(pdf) == ref.sizeBytes and not used_model
+        assert (await reports.download(owner, ref.reportId))[1] == pdf
+        with pytest.raises(AppError) as denied:
+            await reports.download(other, ref.reportId)
+        assert denied.value.status == 404

@@ -45,6 +45,21 @@ test("Turn rendering groups consecutive process items without changing order", a
     assert.match(saved, /aria-expanded="false"/);
     assert(saved.indexOf("下载信用风险报告 PDF") > saved.indexOf("SAVED_RESULT"));
     assert.equal((saved.match(/下载信用风险报告 PDF/g) ?? []).length, 1);
+    const reportTool = {
+      id: "pdf", kind: "tool_call", name: "generate_credit_report", argumentsText: "{}",
+      creditReport: { reportId: "attachment", predictionId: "saved", filename: "risk-demo.pdf",
+        company: "Sample", category: "企业财务风险", sizeBytes: 2048, modelCommentary: false },
+    };
+    const withReport = status => renderToStaticMarkup(createElement(TurnTimeline, { turn: {
+      id: "turn", status: "completed", model: "test", requestId: "test",
+      items: [financialTool, { ...reportTool, status },
+        { id: "answer", kind: "agent_message", text: "REPORT_READY", status: "completed" }],
+    } }));
+    const attached = withReport("completed");
+    assert(attached.includes("重新生成并下载"));
+    assert(attached.indexOf("下载原件 PDF") > attached.indexOf("REPORT_READY"));
+    assert(attached.includes("risk-demo.pdf") && attached.includes("本地规则摘要"));
+    assert(!withReport("failed").includes("下载原件 PDF"));
     const preparationTool = { id: "prep", kind: "tool_call", status: "completed", toolCallId: "prep",
       name: "preparation_trial", argumentsText: "{}", result: [{ json: { preparationId: "case-1" } }] };
     const preparation = renderToStaticMarkup(createElement(MemoryRouter,

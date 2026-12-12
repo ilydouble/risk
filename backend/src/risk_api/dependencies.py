@@ -43,12 +43,13 @@ class InfrastructureProvider(Provider):
 
     @provide(scope=Scope.APP)
     async def assistant_service(
-        self, storage: ModelingStorage, client: ModelClient, driver: AsyncDriver
+        self, storage: ModelingStorage, client: ModelClient, driver: AsyncDriver,
+        chat: ChatService,
     ) -> AsyncIterator[AssistantService]:
         service = AssistantService(
             AssistantRepository(session_factory), StrandsRuntime(
                 session_factory, storage, client,
-                company_tools=CompanyGraphTools(session_factory, driver),
+                company_tools=CompanyGraphTools(session_factory, driver), report_chat=chat,
             )
         )
         try:

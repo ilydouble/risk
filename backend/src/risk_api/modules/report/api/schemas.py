@@ -18,9 +18,15 @@ class GraphSourceRef(BaseModel):
     companyId: str = Field(min_length=1, max_length=512)
 
 
+class SavedReportRef(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["saved"]
+    reportId: UUID
+
+
 class RequestCreditReport(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    source: FinancialSourceRef | GraphSourceRef = Field(discriminator="kind")
+    source: FinancialSourceRef | GraphSourceRef | SavedReportRef = Field(discriminator="kind")
 
 
 class ResponseCreditReport(BaseModel):

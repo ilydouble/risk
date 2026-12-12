@@ -1,6 +1,5 @@
 import asyncio
 import json
-from base64 import b64decode
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -47,7 +46,14 @@ def test_report_contract_rejects_inline_results_and_requires_session():
         source = {"kind": "financial", "predictionId": str(uuid4())}
         endpoint = "/api/v1/report/credit"
         assert client.post(endpoint, json={"source": source}).status_code == 401
-        for invalid in [source | {"score": 0.8}, source | {"kind": "graph"}]:
+        saved = {"kind": "saved", "reportId": str(uuid4())}
+        assert client.post(endpoint, json={"source": saved}).status_code == 401
+        for invalid in [
+            source | {"score": 0.8},
+            source | {"kind": "graph"},
+            saved | {"owner": "another"},
+            saved | {"reportId": "invalid"},
+        ]:
             assert client.post(endpoint, json={"source": invalid}).status_code == 422
 
 
@@ -60,9 +66,9 @@ def test_offline_pdf_disallows_remote_endpoints_and_embedded_markup(monkeypatch)
             chat = ChatService(http, "https://example.org/v1/chat/completions", "", "remote")
             report = prediction()
             assert report.tables[0].rows[0][-1] == "+13.000 个百分点"
-            name, encoded, used_model = await service.generate(report, chat)
+            name, pdf, used_model = await service.generate(report, chat)
             assert name.endswith(".pdf") and not used_model
-            assert b64decode(encoded, validate=True).startswith(b"%PDF-")
+            assert pdf.startswith(b"%PDF-")
 
     monkeypatch.setattr(
         service,

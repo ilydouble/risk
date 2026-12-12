@@ -1,11 +1,15 @@
-from sqlalchemy import or_, select
+from uuid import UUID
+
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from risk_api.errors import AppError
+from risk_api.modules.assistant.model import ConversationRecord, TurnRecord
 from risk_api.modules.decision.repository import DecisionRepository
 from risk_api.modules.modeling.repository import ModelingRepository
 from risk_api.modules.modeling.workbench_model import EnterprisePrediction, EnterpriseRecord
 from risk_api.modules.report.facts import Report, financial_report, graph_report, label
+from risk_api.modules.report.model import CreditReportFile
 
 
 def missing() -> AppError:
@@ -15,6 +19,41 @@ def missing() -> AppError:
 class ReportRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    @staticmethod
+    def owned_turns(owner: str):
+        return (
+            select(TurnRecord.id)
+            .join(ConversationRecord)
+            .where(ConversationRecord.owner_id == owner)
+        )
+
+    async def save(self, owner: str, file: CreditReportFile) -> None:
+        async with self.session.begin():
+            turn = await self.session.scalar(
+                self.owned_turns(owner)
+                .where(
+                    TurnRecord.id == file.turn_id,
+                    TurnRecord.status == "running",
+                    TurnRecord.lease_until > func.clock_timestamp(),
+                )
+                .with_for_update(of=TurnRecord)
+            )
+            if turn is None:
+                raise missing()
+            self.session.add(file)
+
+    async def download(self, owner: str, report_id: UUID) -> tuple[str, bytes, bool]:
+        async with self.session.begin():
+            file = await self.session.scalar(
+                select(CreditReportFile).where(
+                    CreditReportFile.id == report_id,
+                    CreditReportFile.turn_id.in_(self.owned_turns(owner)),
+                )
+            )
+            if file is None:
+                raise missing()
+            return file.filename, file.pdf, file.model_commentary
 
     async def financial(self, owner: str, prediction_id: str) -> Report:
         async with self.session.begin():

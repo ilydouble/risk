@@ -1891,6 +1891,26 @@ export interface components {
             /** Right */
             right: string;
         };
+        /** CreditReportReference */
+        CreditReportReference: {
+            /** Category */
+            category: string;
+            /** Company */
+            company: string;
+            /** Filename */
+            filename: string;
+            /** Modelcommentary */
+            modelCommentary: boolean;
+            /** Predictionid */
+            predictionId?: string | null;
+            /**
+             * Reportid
+             * Format: uuid
+             */
+            reportId: string;
+            /** Sizebytes */
+            sizeBytes: number;
+        };
         /** DataQADataset */
         DataQADataset: {
             /** Id */
@@ -3894,7 +3914,7 @@ export interface components {
         /** RequestCreditReport */
         RequestCreditReport: {
             /** Source */
-            source: components["schemas"]["FinancialSourceRef"] | components["schemas"]["GraphSourceRef"];
+            source: components["schemas"]["FinancialSourceRef"] | components["schemas"]["GraphSourceRef"] | components["schemas"]["SavedReportRef"];
         };
         /** RequestDataQACatalog */
         RequestDataQACatalog: Record<string, never>;
@@ -4988,6 +5008,19 @@ export interface components {
             result: components["schemas"]["FinancialScore"];
             source: components["schemas"]["FinancialSource"];
         };
+        /** SavedReportRef */
+        SavedReportRef: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "saved";
+            /**
+             * Reportid
+             * Format: uuid
+             */
+            reportId: string;
+        };
         /** ScoreDetail */
         ScoreDetail: {
             /** Basevalue */
@@ -5086,6 +5119,7 @@ export interface components {
              * @default
              */
             argumentsText: string;
+            creditReport?: components["schemas"]["CreditReportReference"] | null;
             financialPrediction?: components["schemas"]["FinancialPredictionReference"] | null;
             graph?: components["schemas"]["CompanyGraphReference"] | null;
             /** Id */

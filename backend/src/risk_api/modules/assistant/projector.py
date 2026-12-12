@@ -14,6 +14,7 @@ from risk_api.modules.assistant.protocol.items import (
     ItemStatus,
     ToolItem,
 )
+from risk_api.modules.assistant.protocol.report import CreditReportReference
 
 
 class ItemProjector:
@@ -74,23 +75,22 @@ class ItemProjector:
                 item.status = (
                     ItemStatus.FAILED if result.get("status") == "error" else ItemStatus.COMPLETED
                 )
-                if item.status == ItemStatus.COMPLETED and item.name == "show_company_graph":
-                    # Only this server-registered tool can produce a validated graph card.
+                if item.status == ItemStatus.COMPLETED:
                     for content in result.get("content", []):
-                        if isinstance(content, dict) and "json" in content:
-                            try:
-                                item.graph = CompanyGraphReference.model_validate(content["json"])
-                            except ValidationError:
-                                pass
-                if (item.status == ItemStatus.COMPLETED
-                        and item.name == "predict_company_financial_risk"):
-                    for content in result.get("content", []):
-                        if isinstance(content, dict) and "json" in content:
-                            try:
+                        if not isinstance(content, dict) or "json" not in content:
+                            continue
+                        payload = content["json"]
+                        try:
+                            if item.name == "show_company_graph":
+                                item.graph = CompanyGraphReference.model_validate(payload)
+                            elif item.name == "predict_company_financial_risk":
                                 item.financialPrediction = (
-                                    FinancialPredictionReference.model_validate(content["json"])
+                                    FinancialPredictionReference.model_validate(payload)
                                 )
-                            except ValidationError:
-                                pass
+                            elif item.name == "generate_credit_report":
+                                item.creditReport = CreditReportReference.model_validate(payload)
+                        except ValidationError:
+                            # Unrecognized results remain inspectable without creating a card.
+                            continue
                 updates.append(item.model_copy(deep=True))
         return updates

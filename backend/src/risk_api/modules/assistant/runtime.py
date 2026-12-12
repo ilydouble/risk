@@ -15,6 +15,7 @@ from risk_api.modules.assistant.projector import ItemProjector
 from risk_api.modules.assistant.protocol.items import Item
 from risk_api.modules.assistant.protocol.turns import Turn
 from risk_api.modules.assistant.tools.company_tools import CompanyGraphTools
+from risk_api.modules.assistant.tools.credit_report import credit_report_tool
 from risk_api.modules.assistant.tools.data_qa import data_qa_tools
 from risk_api.modules.assistant.tools.enterprise_risk import enterprise_risk_tools
 from risk_api.modules.assistant.tools.example_tools import current_time
@@ -66,9 +67,11 @@ class StrandsRuntime:
         self, sessions: async_sessionmaker[AsyncSession],
         storage: ModelingStorage | None = None, model_client: ModelClient | None = None,
         *, company_tools: CompanyGraphTools | None = None,
+        report_chat: ChatService | None = None,
     ):
         self.sessions, self.storage, self.model_client = sessions, storage, model_client
         self.company_tools = company_tools
+        self.report_chat = report_chat
 
     async def stream(
         self,
@@ -77,6 +80,7 @@ class StrandsRuntime:
         settings: ModelSettings,
         request_id: str,
         owner: str,
+        turn_id: str | None = None,
     ) -> AsyncGenerator[list[Item], None]:
         # The existing settings page uses a full Chat Completions URL; OpenAI expects its base.
         base_url = settings.url.removesuffix("/chat/completions")
@@ -98,6 +102,8 @@ class StrandsRuntime:
                     model=model,
                     tools=[
                         current_time,
+                        *([credit_report_tool(self.sessions, owner, turn_id, self.report_chat)]
+                          if self.report_chat is not None and turn_id is not None else []),
                         *(financial_risk_tools(self.sessions, owner, self.model_client)
                           if self.model_client is not None else []),
                         *(self.company_tools.build(settings.lang, owner)
@@ -151,6 +157,15 @@ class StrandsRuntime:
                         "Never invent financial values or treat the old seven UK graph features "
                         "as financial observations. If compatible data is absent, say so. "
                         "Preserve raw versus calibrated scores and matched-cohort limitations. "
+                        "When the user asks to generate or export a company credit/risk report "
+                        "(生成信用报告、风险报告、导出 PDF), call generate_credit_report once per "
+                        "requested report. Reuse an exact saved prediction from this conversation "
+                        "or look up the company and finish prediction first. Ask if ambiguous. "
+                        "Pass only prediction_id for financial risk, or dataset_id, model_id and "
+                        "company_id for graph risk. Wait for success before saying it is attached. "
+                        "The UI shows the file automatically. Do not write a download link or "
+                        "invent a file. If modelCommentary is false, disclose the rule summary. "
+                        "Do not generate PDFs for score-only questions. "
                         "For published graph-model enterprise risk requests "
                         "use enterprise_risk_catalog to resolve "
                         "a published "
