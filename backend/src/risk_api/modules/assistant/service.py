@@ -80,7 +80,9 @@ class AssistantService:
                 async def produce() -> None:
                     try:
                         async with aclosing(
-                            self.runtime.stream(message, history, settings, turn.requestId, owner)
+                            self.runtime.stream(
+                                message, history, settings, turn.requestId, owner, turn.id
+                            )
                         ) as stream:
                             async for items in stream:
                                 await queue.put(items)
@@ -102,7 +104,12 @@ class AssistantService:
                             raise batch
                         for item in batch or []:
                             pending[item.id] = item
-                        if pending and (monotonic() - flushed >= 0.12 or batch is None):
+                        # Preserve a ready attachment even if the next model request fails.
+                        attached = any(
+                            item.kind == "tool_call" and item.creditReport is not None
+                            for item in batch or []
+                        )
+                        if pending and (attached or monotonic() - flushed >= 0.12 or batch is None):
                             if not await self.repository.update_items(
                                 turn.id, list(pending.values())
                             ):

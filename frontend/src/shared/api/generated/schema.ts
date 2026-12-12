@@ -956,6 +956,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/report/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Credit Report */
+        post: operations["credit_report_api_v1_report_credit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/score/get": {
         parameters: {
             query?: never;
@@ -1168,6 +1185,16 @@ export interface components {
             /** Code */
             code: number;
             data: components["schemas"]["ResponseCreateUpload"] | null;
+            /** Internal Code */
+            internal_code: string;
+            /** Message */
+            message: string;
+        };
+        /** ApiEnvelope[ResponseCreditReport] */
+        ApiEnvelope_ResponseCreditReport_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["ResponseCreditReport"] | null;
             /** Internal Code */
             internal_code: string;
             /** Message */
@@ -1864,6 +1891,26 @@ export interface components {
             /** Right */
             right: string;
         };
+        /** CreditReportReference */
+        CreditReportReference: {
+            /** Category */
+            category: string;
+            /** Company */
+            company: string;
+            /** Filename */
+            filename: string;
+            /** Modelcommentary */
+            modelCommentary: boolean;
+            /** Predictionid */
+            predictionId?: string | null;
+            /**
+             * Reportid
+             * Format: uuid
+             */
+            reportId: string;
+            /** Sizebytes */
+            sizeBytes: number;
+        };
         /** DataQADataset */
         DataQADataset: {
             /** Id */
@@ -2390,6 +2437,22 @@ export interface components {
              * @constant
              */
             internal_code: "OVERVIEW_COMPANY_NOT_FOUND";
+            /** Message */
+            message: string;
+        };
+        /** ErrorEnvelope[Literal[404], Literal['REPORT_SOURCE_NOT_FOUND', 'MODELING_RESOURCE_NOT_FOUND']] */
+        ErrorEnvelope_Literal_404__Literal__REPORT_SOURCE_NOT_FOUND____MODELING_RESOURCE_NOT_FOUND___: {
+            /**
+             * Code
+             * @constant
+             */
+            code: 404;
+            data: components["schemas"]["ErrorDetail"];
+            /**
+             * Internal Code
+             * @enum {string}
+             */
+            internal_code: "REPORT_SOURCE_NOT_FOUND" | "MODELING_RESOURCE_NOT_FOUND";
             /** Message */
             message: string;
         };
@@ -3146,6 +3209,19 @@ export interface components {
             /** Sourcesha256 */
             sourceSha256?: string | null;
         };
+        /** FinancialSourceRef */
+        FinancialSourceRef: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "financial";
+            /**
+             * Predictionid
+             * Format: uuid
+             */
+            predictionId: string;
+        };
         /** FiveCDimension */
         FiveCDimension: {
             /** En */
@@ -3234,6 +3310,26 @@ export interface components {
              * @enum {string}
              */
             type: "company" | "owner" | "subsidiary" | "supplier" | "guarantor" | "client" | "counterparty" | "person" | "bank" | "fund";
+        };
+        /** GraphSourceRef */
+        GraphSourceRef: {
+            /** Companyid */
+            companyId: string;
+            /**
+             * Datasetid
+             * Format: uuid
+             */
+            datasetId: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "graph";
+            /**
+             * Modelid
+             * Format: uuid
+             */
+            modelId: string;
         };
         /** GraphSummary */
         GraphSummary: {
@@ -3815,6 +3911,11 @@ export interface components {
             /** Size */
             size: number;
         };
+        /** RequestCreditReport */
+        RequestCreditReport: {
+            /** Source */
+            source: components["schemas"]["FinancialSourceRef"] | components["schemas"]["GraphSourceRef"] | components["schemas"]["SavedReportRef"];
+        };
         /** RequestDataQACatalog */
         RequestDataQACatalog: Record<string, never>;
         /** RequestDeleteModel */
@@ -4328,6 +4429,15 @@ export interface components {
             };
             /** Url */
             url: string;
+        };
+        /** ResponseCreditReport */
+        ResponseCreditReport: {
+            /** Filename */
+            filename: string;
+            /** Modelcommentary */
+            modelCommentary: boolean;
+            /** Pdfbase64 */
+            pdfBase64: string;
         };
         /** ResponseDataQACatalog */
         ResponseDataQACatalog: {
@@ -4898,6 +5008,19 @@ export interface components {
             result: components["schemas"]["FinancialScore"];
             source: components["schemas"]["FinancialSource"];
         };
+        /** SavedReportRef */
+        SavedReportRef: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "saved";
+            /**
+             * Reportid
+             * Format: uuid
+             */
+            reportId: string;
+        };
         /** ScoreDetail */
         ScoreDetail: {
             /** Basevalue */
@@ -4996,6 +5119,7 @@ export interface components {
              * @default
              */
             argumentsText: string;
+            creditReport?: components["schemas"]["CreditReportReference"] | null;
             financialPrediction?: components["schemas"]["FinancialPredictionReference"] | null;
             graph?: components["schemas"]["CompanyGraphReference"] | null;
             /** Id */
@@ -9730,6 +9854,84 @@ export interface operations {
             };
         };
     };
+    credit_report_api_v1_report_credit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCreditReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_ResponseCreditReport_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_401__Literal__AUTH_SESSION_EXPIRED___"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_403__Literal__REQUEST_ORIGIN_INVALID___"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_404__Literal__REPORT_SOURCE_NOT_FOUND____MODELING_RESOURCE_NOT_FOUND___"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_422__Literal__REQUEST_INVALID___"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_500__Literal__INTERNAL_ERROR___"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_503__Literal__AUTH_STORE_UNAVAILABLE___"] | components["schemas"]["ErrorEnvelope_Literal_503__Literal__AUTH_STORE_INVALID___"];
+                };
+            };
+        };
+    };
     get_api_v1_score_get_post: {
         parameters: {
             query?: never;
@@ -9823,6 +10025,7 @@ export type RequestCreateDownload = components["schemas"]["RequestCreateDownload
 export type RequestCreateRun = components["schemas"]["RequestCreateRun"];
 export type RequestCreateTurn = components["schemas"]["RequestCreateTurn"];
 export type RequestCreateUpload = components["schemas"]["RequestCreateUpload"];
+export type RequestCreditReport = components["schemas"]["RequestCreditReport"];
 export type RequestDataQACatalog = components["schemas"]["RequestDataQACatalog"];
 export type RequestDeleteModel = components["schemas"]["RequestDeleteModel"];
 export type RequestDownloadModel = components["schemas"]["RequestDownloadModel"];
@@ -9879,6 +10082,7 @@ export type ResponseCreateDownload = components["schemas"]["ResponseCreateDownlo
 export type ResponseCreateRun = components["schemas"]["ResponseCreateRun"];
 export type ResponseCreateTurn = components["schemas"]["ResponseCreateTurn"];
 export type ResponseCreateUpload = components["schemas"]["ResponseCreateUpload"];
+export type ResponseCreditReport = components["schemas"]["ResponseCreditReport"];
 export type ResponseDataQACatalog = components["schemas"]["ResponseDataQACatalog"];
 export type ResponseDeleteModel = components["schemas"]["ResponseDeleteModel"];
 export type ResponseDownloadModel = components["schemas"]["ResponseDownloadModel"];

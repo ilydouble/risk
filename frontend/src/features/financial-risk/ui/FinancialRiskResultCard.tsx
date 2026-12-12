@@ -1,3 +1,4 @@
+import { DownloadCreditReport } from "@/entities/credit-report/ui/DownloadCreditReport";
 import { ChevronDown, CircleCheck, FileChartColumn, Info } from "lucide-react";
 import type { Item } from "@/entities/assistant/model/types";
 import { useLang } from "@/shared/lib/useLang";
@@ -12,7 +13,7 @@ const warningsZh: Record<string, string> = {
   "No observed financial values; loading probe or missing-data case only.": "当前输入没有已观测财务数值，仅为缺失数据情形。",
 };
 
-export function FinancialRiskResultCard({ reference }: { reference: FinancialReference }) {
+export function FinancialRiskResultCard({ reference, hasReport }: { reference: FinancialReference; hasReport?: boolean }) {
   const { pick } = useLang();
   const percent = (value: number) => `${(value * 100).toFixed(2)}%`;
   // This is a display conversion of the raw event score, without a new risk threshold.
@@ -60,6 +61,7 @@ export function FinancialRiskResultCard({ reference }: { reference: FinancialRef
     <p className="text-xs leading-5 text-foreground-500">{hasCalibration
       ? pick("此处展示原始模型参考分，不代表实际破产概率；校准结果见详情。", "This raw model reference score is not an actual insolvency probability; see details for calibration.")
       : pick("当前分数尚未校准为实际破产概率，仅供风险参考。", "This score has not been calibrated to an actual insolvency probability; use it as a risk reference only.")}</p>
+    <DownloadCreditReport regenerate={hasReport} source={{ kind: "financial", predictionId: reference.predictionId }} />
     <details className="group border-t border-background-200 pt-3">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md py-1 text-xs text-foreground-500 transition-colors hover:text-foreground-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden">
         {pick("模型与计算详情", "Model and calculation details")}

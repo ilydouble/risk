@@ -1,3 +1,4 @@
+import { DownloadCreditReport } from "@/entities/credit-report/ui/DownloadCreditReport";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { requestEnterpriseOverview, requestPredictModel } from "@/entities/modeling/api/modelingApi";
@@ -113,6 +114,7 @@ export function EnterpriseRiskPanel({ data, modelId, onUpdated }: {
           <details className="text-xs leading-6 text-foreground-500"><summary className="cursor-pointer">解释方法与可追溯信息</summary>{explanation.limitations.map(item => <p key={item}>{item}</p>)}<p className="break-all font-mono">模型 SHA-256：{explanation.modelSha256}</p><p className="break-all font-mono">数据 SHA-256：{explanation.sourceSha256}</p></details>
           <p className="text-xs text-foreground-500">原始属性和文件来源见本页；关系图展示实际关联，未计算单条关系的风险贡献。</p>
         </> : !vote && <><p className="text-xs text-foreground-500">这条历史预测尚未计算解释。</p><button type="button" disabled={busy} onClick={() => void predict(prediction.modelId, true)} className="text-xs text-primary-400 disabled:opacity-50">计算该版本的解释</button></>}
+        <DownloadCreditReport source={{ kind: "graph", datasetId, modelId: prediction.modelId, companyId }} />
         <Link to={assistantLink(prediction.modelId)} className="inline-block text-xs text-primary-400">让智能助手解读此版本 →</Link>
       </section>;
     })}

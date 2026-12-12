@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>企业信用风险报告 · {{ report.company }}</title>
+<style>
+@page {
+  size: A4; margin: 24mm 19mm 22mm;
+  @top-left { content: "企业信用风险报告     /     {{ report.kind }}"; color: #174777; font-size: 9pt; }
+  @top-right { content: "CR   /   {{ serial }}"; font-size: 8pt; color: #526f87; }
+  @bottom-left { content: "内部参考     ·     {{ generated }}"; font-size: 8pt; color: #526f87; }
+  @bottom-right { content: counter(page) "    /    " counter(pages); color: #174777; font-size: 9pt; }
+}
+* { box-sizing: border-box; }
+html { font: 10pt/1.6 "Noto Sans CJK SC", sans-serif; color: #183047; overflow-wrap: anywhere; }
+body { margin: 0; }
+.cover { break-after: page; border-top: 2.3mm solid #145493; padding-top: 26mm; }
+.kicker { color: #126c81; letter-spacing: 1.5pt; font-size: 10pt; font-weight: bold; }
+h1 { font-size: 30pt; margin: 3mm 0 0; color: #123965; }
+.name { font-weight: bold; font-size: 16pt; margin: 12mm 0 3mm; }
+small, .note { font-size: 8.6pt; color: #4a647c; }
+.index { margin: 18mm 0 12mm; border-top: 1px solid #93aeca; }
+a { display: block; border-bottom: 1px solid #cfdeeb; padding: 3.3mm 1mm; color: #164478; text-decoration: none; }
+a::after { content: leader(dotted) "  " target-counter(attr(href), page); }
+h2 { background: #164f87; color: white; font-size: 13pt; padding: 2.3mm 4mm; margin: 0 0 4mm; }
+h3 { font-size: 11pt; color: #144974; border-left: 1.2mm solid #168182; padding-left: 2.6mm; margin: 6mm 0 2.5mm; }
+h2, h3, caption { break-after: avoid; }
+p { margin: 2mm 0; orphans: 2; widows: 2; }
+.panel { background: #edf5fb; padding: 5mm; margin: 4mm 0; break-inside: avoid; }
+strong { color: #11508b; font-size: 23pt; }
+.track { height: 2.3mm; background: #d0dfec; margin: 3mm 0; }
+.fill { height: 100%; background: #10797d; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.2pt; }
+tr { break-inside: avoid; }
+td, th { padding: 2mm 2.8mm; border-bottom: 0.25mm solid #d4e1ec; text-align: left; }
+th { background: #dcebf6; color: #154972; }
+tr:nth-child(even) td { background: #f3f8fc; }
+.pairs td:first-child { width: 32%; color: #1b5182; background: #eaf3fa; }
+.details { break-before: page; }
+.table-note { break-before: avoid; }
+.trace, .compare { break-inside: avoid; }
+.compare td { font-size: 8.4pt; padding: 1mm 2mm; }
+.compare td:first-child { width: 25%; }
+.compare td:last-child { width: 26%; text-align: right; }
+.bar { background: #10797d; height: 1.65mm; }
+.previous { background: #89accf; margin-top: 1mm; }
+.warning { border-top: .35mm solid #c2943c; padding-top: 2mm; }
+</style>
+{% macro pairs(items) %}
+<table class="pairs"><tbody>
+{% for title, value in items %}<tr><td>{{ title }}</td><td>{{ value }}</td></tr>{% endfor %}
+</tbody></table>
+{% endmacro %}
+<div class="cover">
+  <div class="kicker">CREDIT RISK &nbsp; / &nbsp; 企业风险研究</div>
+  <h1>企业信用风险报告</h1>
+  <div class="name">{{ report.company }}</div>
+  <div>企业编号　{{ report.identity }}</div>
+  <p class="note">{{ report.kind }}　·　生成于 {{ generated }}</p>
+  <div class="index">
+    <a href="#summary">01　评估摘要与综合评述</a>
+    {% if report.tables %}<a href="#data">02　{{ report.tables | map(attribute="title") | join("、") }}</a>{% endif %}
+    <a href="#source">{{ "03" if report.tables else "02" }}　结果溯源与使用限制</a>
+  </div>
+  <p class="note warning">使用说明</p>
+  <p class="note">本报告基于工作台保存的预测记录生成，供内部复核。未接入的外部调查、司法或交易信息不作无异常认定。当前预测未提供独立信用等级、授信上限或审批结论。</p>
+</div>
+<h2 id="summary">01　评估摘要</h2>
+{{ pairs([("企业名称", report.company)] + report.context) }}
+<div class="panel">
+  {{ report.score_title }}　<strong>{{ "%.2f" | format(report.score * 100) }}</strong> / 100
+  <div class="track"><div class="fill" style="width: {{ report.score * 100 }}%"></div></div>
+  <p>{{ report.conclusion }}</p>
+</div>
+{% if report.comparisons %}
+<div class="compare">
+<h3>{{ "成员分数与投票阈值" if report.kind == "企业状态预测" else "流动性指标对比" }}</h3>
+<p class="note">{{ "深色为成员分数，浅色为投票阈值。刻度范围为零至一。" if report.kind == "企业状态预测" else "深色为本期，浅色为上期。每项指标以两期较大值为满刻度。" }}</p>
+<table>
+{% for name, current, previous in report.comparisons %}
+{% set scale = 1 if report.kind == "企业状态预测" else [current, previous]|max %}
+<tr><td>{{ name }}</td><td>
+  <div class="bar" style="width: {{ current / scale * 100 }}%"></div>
+  <div class="bar previous" style="width: {{ previous / scale * 100 }}%"></div>
+</td><td>{{ "%.4g" | format(current) }} / {{ "%.4g" | format(previous) }}</td></tr>
+{% endfor %}
+</table>
+</div>
+{% endif %}
+<h3>综合评述　<small>{{ "内网模型生成 · 待复核" if notes else "本地规则摘要" }}</small></h3>
+<p>{{ notes.summary if notes else report.signals | join("。") ~ "。" }}</p>
+<h3>复核建议</h3>
+<p>{{ notes.review if notes else report.review }}</p>
+<p class="note warning">{{ report.warnings[0] }} 本报告不构成授信审批意见。</p>
+{% if report.tables %}
+<h2 id="data" class="details">02　评估明细</h2>
+{% for table in report.tables %}
+<h3>{{ table.title }}</h3>
+<table>
+  <thead><tr>{% for col in table.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in table.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% if table.note %}<p class="note table-note">{{ table.note }}</p>{% endif %}
+{% endfor %}
+{% endif %}
+<div class="trace">
+<h2 id="source" style="margin-top: 8mm">{{ "03" if report.tables else "02" }}　结果溯源与使用限制</h2>
+{{ pairs(report.trace) }}
+<h3>评估边界</h3>
+{% for warning in report.warnings %}<p class="note">•　{{ warning }}</p>{% endfor %}
+</div>
+</html>

@@ -24,6 +24,7 @@ from risk_api.modules.modeling.client import ModelClient
 from risk_api.modules.modeling.dispatch import dispatch_loop
 from risk_api.modules.modeling.enterprise_sync import enterprise_sync_loop
 from risk_api.modules.overview.api.route import router as overview_router
+from risk_api.modules.report.api.route import router as report_router
 from risk_api.modules.score.api.route import router as score_router
 from risk_api.shared.api.middleware import request_policy
 from risk_api.shared.config import settings
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     app.include_router(chat_router, prefix="/api/v1/chat", tags=["chat"])
     app.include_router(company_router, prefix="/api/v1/company", tags=["company"])
     app.include_router(graph_router, prefix="/api/v1/graph", tags=["graph"])
+    app.include_router(report_router, prefix="/api/v1/report", tags=["report"])
     app.include_router(score_router, prefix="/api/v1/score", tags=["score"])
     app.include_router(document_router, prefix="/api/v1/document", tags=["document"])
     app.include_router(modeling_router, prefix="/api/v1/modeling", tags=["modeling"])

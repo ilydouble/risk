@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from risk_api.modules.assistant.protocol.financial import FinancialPredictionReference
 from risk_api.modules.assistant.protocol.graph import CompanyGraphReference
+from risk_api.modules.assistant.protocol.report import CreditReportReference
 
 
 class ItemStatus(StrEnum):
@@ -44,6 +45,7 @@ class ToolItem(ItemBase):
     result: JsonValue = None
     graph: CompanyGraphReference | None = None
     financialPrediction: FinancialPredictionReference | None = None
+    creditReport: CreditReportReference | None = None
 
 
 Item = Annotated[
