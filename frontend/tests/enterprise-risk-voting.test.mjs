@@ -29,6 +29,7 @@ test("enterprise predictions display saved votes and link to the exact assistant
     const tie = { algorithm: "hgt", score: 0.55, threshold: 0.55, vote: 1 };
     const negative = { algorithm: "rgcn", score: 0.45, threshold: 0.62, vote: 0 };
     const html = render({ ...saved, voting: { positiveVotes: 2, requiredVotes: 2, members: [positive, negative, tie] } });
+    assert.match(html, /下载信用风险报告 PDF/);
     assert.match(html, /66\.67%.*判为高风险/);
     assert.match(html, /获得 2\/3 张高风险票，至少需 2 张/);
     assert.match(html, />gcn<\/th>.*>0\.7<\/td>.*>0\.5<\/td>.*>高风险票<\/td>/);

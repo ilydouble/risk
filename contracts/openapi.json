@@ -579,6 +579,40 @@
         "title": "ApiEnvelope[ResponseCreateUpload]",
         "type": "object"
       },
+      "ApiEnvelope_ResponseCreditReport_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResponseCreditReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "internal_code": {
+            "title": "Internal Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "internal_code",
+          "message",
+          "data"
+        ],
+        "title": "ApiEnvelope[ResponseCreditReport]",
+        "type": "object"
+      },
       "ApiEnvelope_ResponseDataQACatalog_": {
         "properties": {
           "code": {
@@ -4150,6 +4184,38 @@
         "title": "ErrorEnvelope[Literal[404], Literal['OVERVIEW_COMPANY_NOT_FOUND']]",
         "type": "object"
       },
+      "ErrorEnvelope_Literal_404__Literal__REPORT_SOURCE_NOT_FOUND____MODELING_RESOURCE_NOT_FOUND___": {
+        "properties": {
+          "code": {
+            "const": 404,
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          },
+          "internal_code": {
+            "enum": [
+              "REPORT_SOURCE_NOT_FOUND",
+              "MODELING_RESOURCE_NOT_FOUND"
+            ],
+            "title": "Internal Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "internal_code",
+          "message",
+          "data"
+        ],
+        "title": "ErrorEnvelope[Literal[404], Literal['REPORT_SOURCE_NOT_FOUND', 'MODELING_RESOURCE_NOT_FOUND']]",
+        "type": "object"
+      },
       "ErrorEnvelope_Literal_409__Literal__ASSISTANT_BUSY____ASSISTANT_KEY_CONFLICT___": {
         "properties": {
           "code": {
@@ -5838,6 +5904,27 @@
         "title": "FinancialSource",
         "type": "object"
       },
+      "FinancialSourceRef": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "financial",
+            "title": "Kind",
+            "type": "string"
+          },
+          "predictionId": {
+            "format": "uuid",
+            "title": "Predictionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "predictionId"
+        ],
+        "title": "FinancialSourceRef",
+        "type": "object"
+      },
       "FiveCDimension": {
         "properties": {
           "en": {
@@ -6100,6 +6187,40 @@
           "exposure"
         ],
         "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphSourceRef": {
+        "additionalProperties": false,
+        "properties": {
+          "companyId": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Companyid",
+            "type": "string"
+          },
+          "datasetId": {
+            "format": "uuid",
+            "title": "Datasetid",
+            "type": "string"
+          },
+          "kind": {
+            "const": "graph",
+            "title": "Kind",
+            "type": "string"
+          },
+          "modelId": {
+            "format": "uuid",
+            "title": "Modelid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "datasetId",
+          "modelId",
+          "companyId"
+        ],
+        "title": "GraphSourceRef",
         "type": "object"
       },
       "GraphSummary": {
@@ -7667,6 +7788,34 @@
         "title": "RequestCreateUpload",
         "type": "object"
       },
+      "RequestCreditReport": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "financial": "#/components/schemas/FinancialSourceRef",
+                "graph": "#/components/schemas/GraphSourceRef"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FinancialSourceRef"
+              },
+              {
+                "$ref": "#/components/schemas/GraphSourceRef"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "RequestCreditReport",
+        "type": "object"
+      },
       "RequestDataQACatalog": {
         "additionalProperties": false,
         "properties": {},
@@ -8786,6 +8935,29 @@
           "headers"
         ],
         "title": "ResponseCreateUpload",
+        "type": "object"
+      },
+      "ResponseCreditReport": {
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "modelCommentary": {
+            "title": "Modelcommentary",
+            "type": "boolean"
+          },
+          "pdfBase64": {
+            "title": "Pdfbase64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename",
+          "pdfBase64",
+          "modelCommentary"
+        ],
+        "title": "ResponseCreditReport",
         "type": "object"
       },
       "ResponseDataQACatalog": {
@@ -16646,6 +16818,105 @@
         "summary": "Search Companies",
         "tags": [
           "overview"
+        ]
+      }
+    },
+    "/api/v1/report/credit": {
+      "post": {
+        "operationId": "credit_report_api_v1_report_credit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestCreditReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope_ResponseCreditReport_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_401__Literal__AUTH_SESSION_EXPIRED___"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_403__Literal__REQUEST_ORIGIN_INVALID___"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_404__Literal__REPORT_SOURCE_NOT_FOUND____MODELING_RESOURCE_NOT_FOUND___"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_422__Literal__REQUEST_INVALID___"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_500__Literal__INTERNAL_ERROR___"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope_Literal_503__Literal__AUTH_STORE_UNAVAILABLE___"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope_Literal_503__Literal__AUTH_STORE_INVALID___"
+                    }
+                  ],
+                  "title": "Response 503 Credit Report Api V1 Report Credit Post"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Credit Report",
+        "tags": [
+          "report"
         ]
       }
     },

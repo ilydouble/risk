@@ -1,6 +1,7 @@
 import { Bot, ChevronRight, Clock3, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { Turn } from "@/entities/assistant/model/types";
+import { FinancialRiskResultCard } from "@/features/financial-risk/ui/FinancialRiskResultCard";
 import { useLang } from "@/shared/lib/useLang";
 import { MessageMarkdown } from "./MessageMarkdown";
 import { TurnProcess } from "./TurnProcess";
@@ -49,6 +50,12 @@ export function TurnTimeline({ turn }: { turn: Turn }) {
       </div>}
     </div>)}
     </div>
+    {/* Keep saved results accessible when historical tool calls collapse. */}
+    {turn.items.map(item => item.kind === "tool_call" && item.status === "completed" && item.financialPrediction
+      ? <div key={item.id} className="rounded-xl border border-background-200 bg-background-50 p-3 sm:p-4">
+          <FinancialRiskResultCard reference={item.financialPrediction} />
+        </div>
+      : null)}
     {turn.status === "running" && <div role="status" className="flex items-center gap-2 text-xs text-foreground-400">
       <LoaderCircle size={14} className="animate-spin" />{pick("Agent 正在执行", "Agent is working")}
     </div>}

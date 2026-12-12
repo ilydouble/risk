@@ -9,6 +9,12 @@ React 工作台、Go Session 网关、FastAPI 业务 API 与独立模型服务�
 首次使用请按 [UK 财务模型启动指南](docs/models/uk-decision-model/bootstrap.md) 下载模型和配套数据。
 本地研究数据与下载数据的目录约定见 [数据集说明](datasets/README.md)。
 
+## 离线信用风险报告
+
+在智能助手的财务预测卡片、真实企业详情的已保存预测旁，点击「下载信用风险报告 PDF」。
+后端镜像内置中文字体、模板与排版引擎。评述仅调用配置的内网 Qwen，失败时自动使用规则摘要。
+真实报告按预测记录生成，与八家演示企业的报告分开。详见[离线导出与验收](docs/architecture/credit-report.md)。
+
 ## 启动
 
 ```bash

@@ -20,10 +20,13 @@ from risk_api.modules.modeling.service import ModelingService, ModelingStorage
 from risk_api.modules.modeling.workbench_model import (
     Dataset,
     Dispatch,
+    EnterpriseImport,
     EnterprisePrediction,
+    EnterpriseRecord,
     ModelVersion,
     Run,
 )
+from risk_api.modules.report.repository import ReportRepository
 
 
 class Remote:
@@ -86,7 +89,10 @@ def test_business_outbox_idempotency_ownership_and_publication():
         remote = Remote()
         try:
             async with engine.begin() as connection:
-                for model in (User, Dataset, Run, ModelVersion, Dispatch, EnterprisePrediction):
+                for model in (
+                    User, Dataset, Run, ModelVersion, Dispatch, EnterprisePrediction,
+                    EnterpriseImport, EnterpriseRecord,
+                ):
                     await connection.run_sync(model.__table__.create)
             async with sessions() as session:
                 owner, other, dataset_id = [str(uuid4()) for _ in range(3)]
@@ -311,6 +317,27 @@ def test_business_outbox_idempotency_ownership_and_publication():
                 await service.predict(owner, vote.id, [company_id], "vote-replay")
                 await session.refresh(saved)
                 assert saved.result["votingExplanation"] == voting_explanation
+                session.add(EnterpriseImport(
+                    dataset_id=dataset_id, sha256="d" * 64, manifest={}, counts={},
+                ))
+                await session.flush()
+                session.add(EnterpriseRecord(
+                    dataset_id=dataset_id, sequence=1, kind="company", node_id=company_id,
+                    snapshot="test", data={"name": "Sample"}, members=[],
+                ))
+                await session.commit()
+                reports = ReportRepository(session)
+                vote_id = vote.id
+                report = await reports.graph(owner, dataset_id, vote_id, company_id)
+                assert not session.in_transaction()
+                assert report.company == "Sample" and report.score == 2 / 3
+                assert len(report.tables[0].rows) == 3
+                with pytest.raises(AppError) as denied:
+                    await reports.graph(other, dataset_id, vote_id, company_id)
+                assert denied.value.status == 404
+                with pytest.raises(AppError) as missing:
+                    await reports.graph(owner, dataset_id, vote_id, "another-company")
+                assert missing.value.code == "REPORT_SOURCE_NOT_FOUND"
 
             assert await deliver_one(sessions, remote)
             async with sessions.begin() as session:

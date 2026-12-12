@@ -19,6 +19,7 @@ from risk_api.modules.decision.repository import DecisionRepository
 from risk_api.modules.decision.service import DecisionService
 from risk_api.modules.modeling.client import ModelClient
 from risk_api.modules.modeling.workbench_model import Dataset, EnterpriseImport, EnterpriseRecord
+from risk_api.modules.report.repository import ReportRepository
 from risk_api.shared.logging import request_log_context
 
 
@@ -236,6 +237,16 @@ def test_financial_inference_ownership_idempotency_and_persistence():
                 remote["ready"] = False
                 assert not (await invoke("catalog", owner))["ready"]
                 assert (await invoke("get", owner, a.id)).id == a.id
+                async with sessions() as session:
+                    reports = ReportRepository(session)
+                    report = await reports.financial(owner, a.id)
+                    assert not session.in_transaction()
+                    assert report.identity == "000001" and report.score == 0.25
+                    assert report.tables[0].rows == [("现金", "0", "—", "—")]
+                    for account, identity in ((other, a.id), (owner, preview.id)):
+                        with pytest.raises(AppError) as unavailable:
+                            await reports.financial(account, identity)
+                        assert unavailable.value.status == 404
                 with pytest.raises(AppError) as failed:
                     await invoke(
                         "predict_company", owner, str(uuid4()), dataset_id, "observation-1"

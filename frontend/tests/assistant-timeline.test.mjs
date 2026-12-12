@@ -31,6 +31,20 @@ test("Turn rendering groups consecutive process items without changing order", a
     assert(graphProcess.includes("Demo company") && graphProcess.includes("样例数据"));
     assert(!graphProcess.includes("查看图谱") && !graphProcess.includes('role="dialog"'));
     assert(!renderToStaticMarkup(createElement(TurnProcess, { items: [{ ...graphTool, status: "failed" }], status: "failed" })).includes("Demo company"));
+    const financialTool = {
+      id: "financial", kind: "tool_call", status: "completed", name: "predict_company_financial_risk",
+      argumentsText: "{}", financialPrediction: {
+        companyName: "Sample", predictionId: "saved", eventScore: 0.25, noEventScore: 0.75,
+        limitations: [], createdAt: "2026-01-01T00:00:00Z",
+      },
+    };
+    const saved = renderToStaticMarkup(createElement(TurnTimeline, { turn: {
+      id: "report", status: "completed", model: "test", requestId: "test", durationMs: 9000,
+      items: [financialTool, { id: "answer", kind: "agent_message", text: "SAVED_RESULT", status: "completed" }],
+    } }));
+    assert.match(saved, /aria-expanded="false"/);
+    assert(saved.indexOf("下载信用风险报告 PDF") > saved.indexOf("SAVED_RESULT"));
+    assert.equal((saved.match(/下载信用风险报告 PDF/g) ?? []).length, 1);
     const preparationTool = { id: "prep", kind: "tool_call", status: "completed", toolCallId: "prep",
       name: "preparation_trial", argumentsText: "{}", result: [{ json: { preparationId: "case-1" } }] };
     const preparation = renderToStaticMarkup(createElement(MemoryRouter,
