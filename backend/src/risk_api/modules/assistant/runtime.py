@@ -15,11 +15,13 @@ from risk_api.modules.assistant.projector import ItemProjector
 from risk_api.modules.assistant.protocol.items import Item
 from risk_api.modules.assistant.protocol.turns import Turn
 from risk_api.modules.assistant.tools.company_tools import CompanyGraphTools
+from risk_api.modules.assistant.tools.credit_indicators import credit_indicator_tools
 from risk_api.modules.assistant.tools.credit_report import credit_report_tool
 from risk_api.modules.assistant.tools.data_qa import data_qa_tools
 from risk_api.modules.assistant.tools.enterprise_risk import enterprise_risk_tools
 from risk_api.modules.assistant.tools.example_tools import current_time
 from risk_api.modules.assistant.tools.financial_risk import financial_risk_tools
+from risk_api.modules.assistant.tools.workbench_credit_report import credit_report_tools
 from risk_api.modules.chat.service import ChatService
 from risk_api.modules.modeling.client import ModelClient
 from risk_api.modules.modeling.service import ModelingStorage
@@ -102,6 +104,10 @@ class StrandsRuntime:
                     model=model,
                     tools=[
                         current_time,
+                        *(credit_indicator_tools(self.sessions, owner, self.storage)
+                          if self.storage is not None else []),
+                        *(credit_report_tools(owner, self.storage, self.sessions)
+                          if self.storage is not None else []),
                         *([credit_report_tool(self.sessions, owner, turn_id, self.report_chat)]
                           if self.report_chat is not None and turn_id is not None else []),
                         *(financial_risk_tools(self.sessions, owner, self.model_client)
@@ -134,6 +140,22 @@ class StrandsRuntime:
                         "or that labels are predictions. "
                         "Report counts with their source and meaning. Never infer that the entire "
                         "system is empty from an empty workbench. "
+                        "For Excel credit indicator requests, resolve the user's dataset with "
+                        "asset_catalog, inspect_credit_indicator_fields, then call "
+                        "export_credit_indicators. Reuse only compatible observed columns; omit "
+                        "unknown fields and never supply made-up values. If the user supplies a "
+                        "filesystem path, ask them to import it into the workbench first. "
+                        "When export succeeds, provide the exact downloadUrl as a Markdown link "
+                        "and summarize how many observations and metrics were computed. "
+                        "For an explicitly requested fictional credit report, call "
+                        "generate_demo_credit_report. Keep the fictional-data label, distinguish "
+                        "recorded events from model predictions, and use the tool's exact "
+                        "downloadUrl. Never replace a real company with the fictional case. "
+                        "For report data preparation or indicator formulas call "
+                        "credit_report_requirements; it can be used before data is available. "
+                        "For an imported company HTML report, resolve its exact dataset "
+                        "and observation ID, then call generate_workbench_credit_report. "
+                        "Return its downloadUrl verbatim. "
                         "Empty query results are "
                         "authoritative within their stated scope; do not repeat or broaden queries "
                         "to manufacture results. Generated reports are unverified analysis. "
@@ -157,8 +179,8 @@ class StrandsRuntime:
                         "Never invent financial values or treat the old seven UK graph features "
                         "as financial observations. If compatible data is absent, say so. "
                         "Preserve raw versus calibrated scores and matched-cohort limitations. "
-                        "When the user asks to generate or export a company credit/risk report "
-                        "(生成信用报告、风险报告、导出 PDF), call generate_credit_report once per "
+                        "For a prediction-based company credit/risk report or PDF "
+                        "excluding demo and HTML, call generate_credit_report once per "
                         "requested report. Reuse an exact saved prediction from this conversation "
                         "or look up the company and finish prediction first. Ask if ambiguous. "
                         "Pass only prediction_id for financial risk, or dataset_id, model_id and "

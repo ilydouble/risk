@@ -9,6 +9,7 @@ export default {
     settings: "Settings",
     aiSettings: "Agent Model Settings",
     chat: "Assistant",
+    knowledge: "Knowledge graph and indicators",
     workspace: "Workspace",
     modeling: "Model Training",
     modelingWorkbench: "Model Training Workbench",

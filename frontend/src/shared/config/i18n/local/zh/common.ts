@@ -9,6 +9,7 @@ export default {
     settings: "设置",
     aiSettings: "智能体模型设置",
     chat: "智能助手",
+    knowledge: "知识图谱与指标",
     workspace: "工作台",
     modeling: "模型训练",
     modelingWorkbench: "模型训练工作台",

@@ -33,6 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: "ri-search-line",
       },
       { key: "chat", labelKey: "nav.chat", path: "/chat", icon: "ri-chat-3-line" },
+      { key: "knowledge", labelKey: "nav.knowledge", path: "/knowledge", icon: "ri-node-tree" },
     ],
   },
   {

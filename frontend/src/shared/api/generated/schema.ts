@@ -480,6 +480,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/graph/dataset-knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get Dataset Knowledge */
+        post: operations["get_dataset_knowledge_api_v1_graph_dataset_knowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/graph/get": {
         parameters: {
             query?: never;
@@ -1305,6 +1322,16 @@ export interface components {
             /** Code */
             code: number;
             data: components["schemas"]["ResponseGetDatasetGraph"] | null;
+            /** Internal Code */
+            internal_code: string;
+            /** Message */
+            message: string;
+        };
+        /** ApiEnvelope[ResponseGetDatasetKnowledge] */
+        ApiEnvelope_ResponseGetDatasetKnowledge_: {
+            /** Code */
+            code: number;
+            data: components["schemas"]["ResponseGetDatasetKnowledge"] | null;
             /** Internal Code */
             internal_code: string;
             /** Message */
@@ -3356,6 +3383,30 @@ export interface components {
          */
         ItemStatus: "running" | "completed" | "failed" | "cancelled";
         JsonValue: unknown;
+        /** KnowledgeIndicator */
+        KnowledgeIndicator: {
+            /** Available */
+            available: number;
+            /** Formula */
+            formula: string;
+            /** Id */
+            id: string;
+            /** Mean */
+            mean: number | null;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+        };
+        /** KnowledgeRelationshipType */
+        KnowledgeRelationshipType: {
+            /** Count */
+            count: number;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
         /** MemberVoteDTO */
         MemberVoteDTO: {
             /** Algorithm */
@@ -4010,6 +4061,11 @@ export interface components {
              */
             lang: "zh" | "en";
         };
+        /** RequestGetDatasetKnowledge */
+        RequestGetDatasetKnowledge: {
+            /** Datasetid */
+            datasetId: string;
+        };
         /** RequestGetFinancialPrediction */
         RequestGetFinancialPrediction: {
             /**
@@ -4621,6 +4677,27 @@ export interface components {
             truncated: boolean;
             /** Truncationreasons */
             truncationReasons: string[];
+        };
+        /** ResponseGetDatasetKnowledge */
+        ResponseGetDatasetKnowledge: {
+            /** Companycount */
+            companyCount: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Datasetid */
+            datasetId: string;
+            /** Datasetname */
+            datasetName: string;
+            /** Indicators */
+            indicators: components["schemas"]["KnowledgeIndicator"][];
+            /** Observationcount */
+            observationCount: number;
+            /** Otherrelationshipcount */
+            otherRelationshipCount: number;
+            /** Relationshiptypes */
+            relationshipTypes: components["schemas"]["KnowledgeRelationshipType"][];
         };
         /** ResponseGetFinancialPrediction */
         ResponseGetFinancialPrediction: {
@@ -7472,6 +7549,93 @@ export interface operations {
             };
         };
     };
+    get_dataset_knowledge_api_v1_graph_dataset_knowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestGetDatasetKnowledge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiEnvelope_ResponseGetDatasetKnowledge_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_401__Literal__AUTH_SESSION_EXPIRED___"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_403__Literal__REQUEST_ORIGIN_INVALID___"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_404__Literal__MODELING_RESOURCE_NOT_FOUND____GRAPH_COMPANY_NOT_FOUND____COMPANY_NOT_FOUND____GRAPH_NOT_FOUND___"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_409__Literal__GRAPH_DATA_UNAVAILABLE____GRAPH_DATA_INVALID___"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_422__Literal__GRAPH_INPUT_INVALID___"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_500__Literal__INTERNAL_ERROR___"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope_Literal_503__Literal__GRAPH_QUERY_TIMEOUT___"];
+                };
+            };
+        };
+    };
     get_api_v1_graph_get_post: {
         parameters: {
             query?: never;
@@ -10037,6 +10201,7 @@ export type RequestGetCompany = components["schemas"]["RequestGetCompany"];
 export type RequestGetConversation = components["schemas"]["RequestGetConversation"];
 export type RequestGetDataset = components["schemas"]["RequestGetDataset"];
 export type RequestGetDatasetGraph = components["schemas"]["RequestGetDatasetGraph"];
+export type RequestGetDatasetKnowledge = components["schemas"]["RequestGetDatasetKnowledge"];
 export type RequestGetFinancialPrediction = components["schemas"]["RequestGetFinancialPrediction"];
 export type RequestGetGraph = components["schemas"]["RequestGetGraph"];
 export type RequestGetModel = components["schemas"]["RequestGetModel"];
@@ -10096,6 +10261,7 @@ export type ResponseGetCompany = components["schemas"]["ResponseGetCompany"];
 export type ResponseGetConversation = components["schemas"]["ResponseGetConversation"];
 export type ResponseGetDataset = components["schemas"]["ResponseGetDataset"];
 export type ResponseGetDatasetGraph = components["schemas"]["ResponseGetDatasetGraph"];
+export type ResponseGetDatasetKnowledge = components["schemas"]["ResponseGetDatasetKnowledge"];
 export type ResponseGetFinancialPrediction = components["schemas"]["ResponseGetFinancialPrediction"];
 export type ResponseGetGraph = components["schemas"]["ResponseGetGraph"];
 export type ResponseGetModel = components["schemas"]["ResponseGetModel"];

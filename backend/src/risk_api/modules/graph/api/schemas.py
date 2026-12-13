@@ -98,3 +98,33 @@ class ResponseGetDatasetGraph(BaseModel):
     truncationReasons: list[str]
     omittedMembers: int
     limits: dict[str, int]
+
+
+class RequestGetDatasetKnowledge(BaseModel):
+    datasetId: str = Field(min_length=1, max_length=64)
+
+
+class KnowledgeRelationshipType(BaseModel):
+    kind: str
+    label: str
+    count: int
+
+
+class KnowledgeIndicator(BaseModel):
+    id: str
+    name: str
+    unit: str
+    formula: str
+    available: int
+    mean: float | None
+
+
+class ResponseGetDatasetKnowledge(BaseModel):
+    datasetId: str
+    datasetName: str
+    observationCount: int
+    companyCount: int
+    counts: dict[str, int]
+    relationshipTypes: list[KnowledgeRelationshipType]
+    otherRelationshipCount: int
+    indicators: list[KnowledgeIndicator]

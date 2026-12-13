@@ -11,6 +11,7 @@ const SearchPage = lazy(() => import("@/pages/search/page"));
 const CompanyPage = lazy(() => import("@/pages/company/page"));
 const RealCompanyProfilePage = lazy(() => import("@/pages/company/real/page"));
 const GraphPage = lazy(() => import("@/pages/graph/page"));
+const KnowledgePage = lazy(() => import("@/pages/knowledge/page"));
 const ScorePage = lazy(() => import("@/pages/score/page"));
 const ReportPage = lazy(() => import("@/pages/report/page"));
 const DecisionPage = lazy(() => import("@/pages/decision/page"));
@@ -42,6 +43,7 @@ const routes: RouteObject[] = [
         { path: "/company/:datasetId/:companyId", element: load(<RealCompanyProfilePage />) },
         { path: "/company/:id", element: load(<CompanyPage />) },
         { path: "/graph", element: load(<GraphPage />) },
+        { path: "/knowledge", element: load(<KnowledgePage />) },
         { path: "/score/:id", element: load(<ScorePage />) },
         { path: "/report/:id", element: load(<ReportPage />) },
         { path: "/decision/:id", element: load(<DecisionPage />) },

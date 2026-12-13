@@ -987,6 +987,40 @@
         "title": "ApiEnvelope[ResponseGetDatasetGraph]",
         "type": "object"
       },
+      "ApiEnvelope_ResponseGetDatasetKnowledge_": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "integer"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResponseGetDatasetKnowledge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "internal_code": {
+            "title": "Internal Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "internal_code",
+          "message",
+          "data"
+        ],
+        "title": "ApiEnvelope[ResponseGetDatasetKnowledge]",
+        "type": "object"
+      },
       "ApiEnvelope_ResponseGetDataset_": {
         "properties": {
           "code": {
@@ -6335,6 +6369,74 @@
         "type": "string"
       },
       "JsonValue": {},
+      "KnowledgeIndicator": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "formula",
+          "available",
+          "mean"
+        ],
+        "title": "KnowledgeIndicator",
+        "type": "object"
+      },
+      "KnowledgeRelationshipType": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "count"
+        ],
+        "title": "KnowledgeRelationshipType",
+        "type": "object"
+      },
       "MemberVoteDTO": {
         "properties": {
           "algorithm": {
@@ -8062,6 +8164,21 @@
         "title": "RequestGetDatasetGraph",
         "type": "object"
       },
+      "RequestGetDatasetKnowledge": {
+        "properties": {
+          "datasetId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Datasetid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "datasetId"
+        ],
+        "title": "RequestGetDatasetKnowledge",
+        "type": "object"
+      },
       "RequestGetFinancialPrediction": {
         "properties": {
           "predictionId": {
@@ -9611,6 +9728,63 @@
           "limits"
         ],
         "title": "ResponseGetDatasetGraph",
+        "type": "object"
+      },
+      "ResponseGetDatasetKnowledge": {
+        "properties": {
+          "companyCount": {
+            "title": "Companycount",
+            "type": "integer"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "datasetId": {
+            "title": "Datasetid",
+            "type": "string"
+          },
+          "datasetName": {
+            "title": "Datasetname",
+            "type": "string"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeIndicator"
+            },
+            "title": "Indicators",
+            "type": "array"
+          },
+          "observationCount": {
+            "title": "Observationcount",
+            "type": "integer"
+          },
+          "otherRelationshipCount": {
+            "title": "Otherrelationshipcount",
+            "type": "integer"
+          },
+          "relationshipTypes": {
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeRelationshipType"
+            },
+            "title": "Relationshiptypes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "datasetId",
+          "datasetName",
+          "observationCount",
+          "companyCount",
+          "counts",
+          "relationshipTypes",
+          "otherRelationshipCount",
+          "indicators"
+        ],
+        "title": "ResponseGetDatasetKnowledge",
         "type": "object"
       },
       "ResponseGetFinancialPrediction": {
@@ -14120,6 +14294,107 @@
           }
         },
         "summary": "Get Dataset Graph",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
+    "/api/v1/graph/dataset-knowledge": {
+      "post": {
+        "operationId": "get_dataset_knowledge_api_v1_graph_dataset_knowledge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestGetDatasetKnowledge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiEnvelope_ResponseGetDatasetKnowledge_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_401__Literal__AUTH_SESSION_EXPIRED___"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_403__Literal__REQUEST_ORIGIN_INVALID___"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_404__Literal__MODELING_RESOURCE_NOT_FOUND____GRAPH_COMPANY_NOT_FOUND____COMPANY_NOT_FOUND____GRAPH_NOT_FOUND___"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_409__Literal__GRAPH_DATA_UNAVAILABLE____GRAPH_DATA_INVALID___"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_422__Literal__GRAPH_INPUT_INVALID___"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_500__Literal__INTERNAL_ERROR___"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope_Literal_503__Literal__GRAPH_QUERY_TIMEOUT___"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Dataset Knowledge",
         "tags": [
           "graph"
         ]
