@@ -246,7 +246,7 @@ services:
       <<: *build-proxy
       context: ./frontend
     ports:
-      - "127.0.0.1:${FRONTEND_HOST_PORT:-18080}:80"
+      - "${FRONTEND_BIND_IP:-0.0.0.0}:${FRONTEND_HOST_PORT:-18080}:80"
     depends_on:
       gateway:
         condition: service_started
