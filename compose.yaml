@@ -245,6 +245,9 @@ services:
     build:
       <<: *build-proxy
       context: ./frontend
+    environment:
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-risk-documents}
+      MODELING_STORAGE_BUCKET: ${MODELING_STORAGE_BUCKET:-risk-modeling}
     ports:
       - "${FRONTEND_BIND_IP:-0.0.0.0}:${FRONTEND_HOST_PORT:-18080}:80"
     depends_on:

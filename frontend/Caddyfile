@@ -3,6 +3,19 @@
   handle /api/* {
     reverse_proxy gateway:8081
   }
+  # Keep the browser Host and path intact for S3 signature verification.
+  @objects {
+    path /{$STORAGE_BUCKET:risk-documents}/* /{$MODELING_STORAGE_BUCKET:risk-modeling}/*
+    method GET HEAD PUT OPTIONS
+    query X-Amz-Signature=*
+  }
+  handle @objects {
+    reverse_proxy rustfs:9000 {
+      header_up -Cookie
+      header_up -Authorization
+      header_down -Set-Cookie
+    }
+  }
   handle {
     root * /srv
     try_files {path} /index.html
